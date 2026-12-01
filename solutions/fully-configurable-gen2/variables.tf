@@ -107,6 +107,31 @@ variable "member_host_flavor" {
   }
 }
 
+variable "configuration" {
+  description = "Database configuration for the MySQL Gen2 instance. Only the parameters you set are sent to the database; all others use the service defaults. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-icd-mysql/tree/main/solutions/fully-configurable-gen2/DA-types.md#configuration)"
+  type = object({
+    innodb_buffer_pool_size_percentage = optional(number) # 10 ≤ value ≤ 100
+    innodb_log_buffer_size             = optional(number) # 1048576 ≤ value ≤ 4294967295
+    innodb_lru_scan_depth              = optional(number) # 128 ≤ value ≤ 2048
+    innodb_read_io_threads             = optional(number) # 1 ≤ value ≤ 64
+    innodb_write_io_threads            = optional(number) # 1 ≤ value ≤ 64
+    max_allowed_packet                 = optional(number) # 1024 ≤ value ≤ 1073741824
+    max_connections                    = optional(number) # 100 ≤ value ≤ 200000
+    max_prepared_stmt_count            = optional(number) # 0 ≤ value ≤ 4194304
+    mysql_max_binlog_age_sec           = optional(number) # 300 ≤ value ≤ 1073741823
+    net_read_timeout                   = optional(number) # 1 ≤ value ≤ 7200
+    net_write_timeout                  = optional(number) # 1 ≤ value ≤ 7200
+    sql_mode                           = optional(string) # The comma-separated list of SQL modes applied on this server globally
+    wait_timeout                       = optional(number) # 1 ≤ value ≤ 31536000
+    time_zone                          = optional(string) # UTC offset (for example `+05:30`) or a named time zone (for example `US/Pacific`)
+    transaction_isolation              = optional(string) # READ-UNCOMMITTED,READ-COMMITTED,REPEATABLE-READ,SERIALIZABLE
+    innodb_redo_log_capacity           = optional(number) # 8388608 ≤ value ≤ 549755813888
+    innodb_doublewrite                 = optional(string) # ON,OFF,DETECT_AND_RECOVER,DETECT_ONLY
+    innodb_thread_concurrency          = optional(number) # 0 ≤ value ≤ 1000
+  })
+  default = null
+}
+
 variable "service_credential_names" {
   description = "A list of service credential resource keys to be created for the MySQL instance. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-icd-mysql/blob/main/solutions/fully-configurable-gen2/DA-types.md#svc-credential-name)"
   type = list(object({
