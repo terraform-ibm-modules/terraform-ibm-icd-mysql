@@ -237,9 +237,9 @@ variable "configuration" {
     innodb_read_io_threads             = optional(number) # 1 ≤ value ≤ 64
     innodb_write_io_threads            = optional(number) # 1 ≤ value ≤ 64
     max_allowed_packet                 = optional(number) # 1024 ≤ value ≤ 1073741824
-    max_connections                    = optional(number) # 100 ≤ value ≤ 200000
+    max_connections                    = optional(number) # classic: 100 ≤ value ≤ 200000, gen2: no range documented (validated by the service)
     max_prepared_stmt_count            = optional(number) # 0 ≤ value ≤ 4194304
-    mysql_max_binlog_age_sec           = optional(number) # 300 ≤ value ≤ 1073741823 Default: 1800
+    mysql_max_binlog_age_sec           = optional(number) # classic: 300 ≤ value ≤ 1073741823 Default: 1800, gen2: no range documented (validated by the service)
     net_read_timeout                   = optional(number) # 1 ≤ value ≤ 7200
     net_write_timeout                  = optional(number) # 1 ≤ value ≤ 7200
     sql_mode                           = optional(string) # The comma-separated list of SQL modes applied on this server globally
@@ -348,8 +348,8 @@ variable "configuration" {
   }
 
   validation {
-    condition     = var.configuration != null ? (var.configuration["max_connections"] != null ? (var.configuration["max_connections"] >= 100 && var.configuration["max_connections"] <= 200000) : true) : true
-    error_message = "Value for `configuration[\"max_connections\"]` must be 100 ≤ value ≤ 200000, if specified."
+    condition     = var.configuration != null ? (var.configuration["max_connections"] != null && local.is_classic ? (var.configuration["max_connections"] >= 100 && var.configuration["max_connections"] <= 200000) : true) : true
+    error_message = "Value for `configuration[\"max_connections\"]` must be 100 ≤ value ≤ 200000 for classic instances, if specified."
   }
 
   validation {
@@ -358,8 +358,8 @@ variable "configuration" {
   }
 
   validation {
-    condition     = var.configuration != null ? (var.configuration["mysql_max_binlog_age_sec"] != null ? (var.configuration["mysql_max_binlog_age_sec"] >= 300 && var.configuration["mysql_max_binlog_age_sec"] <= 1073741823) : true) : true
-    error_message = "Value for `configuration[\"mysql_max_binlog_age_sec\"]` must be 300 ≤ value ≤ 1073741823, if specified."
+    condition     = var.configuration != null ? (var.configuration["mysql_max_binlog_age_sec"] != null && local.is_classic ? (var.configuration["mysql_max_binlog_age_sec"] >= 300 && var.configuration["mysql_max_binlog_age_sec"] <= 1073741823) : true) : true
+    error_message = "Value for `configuration[\"mysql_max_binlog_age_sec\"]` must be 300 ≤ value ≤ 1073741823 for classic instances, if specified."
   }
 
   validation {

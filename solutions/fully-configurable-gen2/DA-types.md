@@ -105,11 +105,11 @@ The following example includes all the configuration options for four service cr
 
 ## Configuration  <a name="configuration"></a>
 
-The Configuration variable tunes the MySQL Gen2 database to suit different use cases. Only the parameters that you set are sent to the database; all other parameters use the service defaults. For more information, see [Changing your deployment configuration](https://cloud.ibm.com/docs/databases-for-mysql-gen2?topic=databases-for-mysql-gen2-changing-configuration&interface=cli).
+The Configuration variable tunes the MySQL Gen2 database to suit different use cases. The default value of the variable sets the documented Gen2 service defaults, so a default deployment keeps the service behavior. For more information, see [Changing your deployment configuration](https://cloud.ibm.com/docs/databases-for-mysql-gen2?topic=databases-for-mysql-gen2-changing-configuration&interface=cli).
 
 - Variable name: `configuration`
 - Type: An object with multiple optional attributes, i.e. `innodb_buffer_pool_size_percentage`, `innodb_log_buffer_size`, `innodb_lru_scan_depth`, `innodb_read_io_threads`, `innodb_write_io_threads`, `max_allowed_packet`, `max_connections`, `max_prepared_stmt_count`, `mysql_max_binlog_age_sec`, `net_read_timeout`, `net_write_timeout`, `sql_mode`, `wait_timeout`, `time_zone`, `transaction_isolation`, `innodb_redo_log_capacity`, `innodb_doublewrite` and `innodb_thread_concurrency`
-- Default value: `null`
+- Default value: the documented Gen2 service defaults, see the [example](#example-configuration).
 
 ### Options for configuration
 
@@ -121,9 +121,9 @@ The Configuration variable tunes the MySQL Gen2 database to suit different use c
 - `innodb_read_io_threads`: The number of I/O threads for read operations in InnoDB. Allowed range: `1` to `64` (service default: `4`).
 - `innodb_write_io_threads`: The number of I/O threads for write operations in InnoDB. Allowed range: `1` to `64` (service default: `4`).
 - `max_allowed_packet`: Allowed range: `1024` to `1073741824` (service default: `1073741824`).
-- `max_connections`: Allowed range: `100` to `200000` (service default: `200`). You might need to scale before you increase max connections.
+- `max_connections`: (service default: `200`). The Gen2 documentation specifies no range; the value is validated by the service. You might need to scale before you increase max connections.
 - `max_prepared_stmt_count`: The total number of prepared statements on the server. Allowed range: `0` to `4194304` (service default: `16382`).
-- `mysql_max_binlog_age_sec`: Allowed range: `300` to `1073741823` (service default: `1800`).
+- `mysql_max_binlog_age_sec`: (service default: `1800`). The Gen2 documentation specifies no range; the value is validated by the service.
 - `net_read_timeout`: The number of seconds to wait for more data from a connection before aborting the read. Allowed range: `1` to `7200` (service default: `30`).
 - `net_write_timeout`: The number of seconds to wait for a block to be written to a connection before aborting the write. Allowed range: `1` to `7200` (service default: `60`).
 - `sql_mode`: A comma-separated list of SQL modes applied globally on the server. See the [MySQL documentation](https://dev.mysql.com/doc/refman/8.0/en/sql-mode.html) for the allowable values.
@@ -136,15 +136,25 @@ The Configuration variable tunes the MySQL Gen2 database to suit different use c
 
 ### Example configuration
 
-The following example shows values for the `configuration` input.
+The following example shows the default values for the `configuration` input.
 
 ```hcl
 {
     innodb_buffer_pool_size_percentage = 50
+    innodb_log_buffer_size             = 33554432
+    innodb_lru_scan_depth              = 256
+    innodb_read_io_threads             = 4
+    innodb_write_io_threads            = 4
+    max_allowed_packet                 = 1073741824
     max_connections                    = 200
+    max_prepared_stmt_count            = 16382
+    mysql_max_binlog_age_sec           = 1800
+    net_read_timeout                   = 30
+    net_write_timeout                  = 60
     wait_timeout                       = 28800
-    time_zone                          = "US/Pacific"
+    time_zone                          = "+00:00"
     transaction_isolation              = "REPEATABLE-READ"
+    innodb_redo_log_capacity           = 2147483648
     innodb_doublewrite                 = "ON"
     innodb_thread_concurrency          = 0
 }

@@ -108,7 +108,7 @@ variable "member_host_flavor" {
 }
 
 variable "configuration" {
-  description = "Database configuration for the MySQL Gen2 instance. Only the parameters you set are sent to the database; all others use the service defaults. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-icd-mysql/tree/main/solutions/fully-configurable-gen2/DA-types.md#configuration)"
+  description = "Database configuration for the MySQL Gen2 instance. The defaults are the documented Gen2 service defaults. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-icd-mysql/tree/main/solutions/fully-configurable-gen2/DA-types.md#configuration)"
   type = object({
     innodb_buffer_pool_size_percentage = optional(number) # 10 ≤ value ≤ 100
     innodb_log_buffer_size             = optional(number) # 1048576 ≤ value ≤ 4294967295
@@ -116,9 +116,9 @@ variable "configuration" {
     innodb_read_io_threads             = optional(number) # 1 ≤ value ≤ 64
     innodb_write_io_threads            = optional(number) # 1 ≤ value ≤ 64
     max_allowed_packet                 = optional(number) # 1024 ≤ value ≤ 1073741824
-    max_connections                    = optional(number) # 100 ≤ value ≤ 200000
+    max_connections                    = optional(number) # no range documented for gen2 (validated by the service)
     max_prepared_stmt_count            = optional(number) # 0 ≤ value ≤ 4194304
-    mysql_max_binlog_age_sec           = optional(number) # 300 ≤ value ≤ 1073741823
+    mysql_max_binlog_age_sec           = optional(number) # no range documented for gen2 (validated by the service)
     net_read_timeout                   = optional(number) # 1 ≤ value ≤ 7200
     net_write_timeout                  = optional(number) # 1 ≤ value ≤ 7200
     sql_mode                           = optional(string) # The comma-separated list of SQL modes applied on this server globally
@@ -129,7 +129,26 @@ variable "configuration" {
     innodb_doublewrite                 = optional(string) # ON,OFF,DETECT_AND_RECOVER,DETECT_ONLY
     innodb_thread_concurrency          = optional(number) # 0 ≤ value ≤ 1000
   })
-  default = null
+  default = {
+    innodb_buffer_pool_size_percentage = 50
+    innodb_log_buffer_size             = 33554432
+    innodb_lru_scan_depth              = 256
+    innodb_read_io_threads             = 4
+    innodb_write_io_threads            = 4
+    max_allowed_packet                 = 1073741824
+    max_connections                    = 200
+    max_prepared_stmt_count            = 16382
+    mysql_max_binlog_age_sec           = 1800
+    net_read_timeout                   = 30
+    net_write_timeout                  = 60
+    # sql_mode No default documented for gen2, left unset so the service default applies
+    wait_timeout              = 28800
+    time_zone                 = "+00:00"
+    transaction_isolation     = "REPEATABLE-READ"
+    innodb_redo_log_capacity  = 2147483648
+    innodb_doublewrite        = "ON"
+    innodb_thread_concurrency = 0
+  }
 }
 
 variable "service_credential_names" {

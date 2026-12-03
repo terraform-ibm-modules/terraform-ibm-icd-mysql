@@ -144,9 +144,9 @@ variable "configuration" {
     innodb_read_io_threads             = optional(number) # 1 ≤ value ≤ 64
     innodb_write_io_threads            = optional(number) # 1 ≤ value ≤ 64
     max_allowed_packet                 = optional(number) # 1024 ≤ value ≤ 1073741824
-    max_connections                    = optional(number) # 100 ≤ value ≤ 200000
+    max_connections                    = optional(number) # classic: 100 ≤ value ≤ 200000, gen2: no range documented (validated by the service)
     max_prepared_stmt_count            = optional(number) # 0 ≤ value ≤ 4194304
-    mysql_max_binlog_age_sec           = optional(number) # 300 ≤ value ≤ 1073741823 Default: 1800
+    mysql_max_binlog_age_sec           = optional(number) # classic: 300 ≤ value ≤ 1073741823 Default: 1800, gen2: no range documented (validated by the service)
     net_read_timeout                   = optional(number) # 1 ≤ value ≤ 7200
     net_write_timeout                  = optional(number) # 1 ≤ value ≤ 7200
     sql_mode                           = optional(string) # The comma-separated list of SQL modes applied on this server globally
