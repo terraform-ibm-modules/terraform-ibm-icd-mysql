@@ -137,24 +137,34 @@ variable "delete_timeout" {
 
 variable "configuration" {
   type = object({
-    default_authentication_plugin      = optional(string) # sha256_password,caching_sha2_password,mysql_native_password
+    # Supported by both classic (gen1) and gen2 plans
     innodb_buffer_pool_size_percentage = optional(number) # 10 ≤ value ≤ 100
-    innodb_flush_log_at_trx_commit     = optional(number) # 0 ≤ value ≤ 2
     innodb_log_buffer_size             = optional(number) # 1048576 ≤ value ≤ 4294967295
-    innodb_log_file_size               = optional(number) # 4194304 ≤ value ≤ 274877906900
     innodb_lru_scan_depth              = optional(number) # 128 ≤ value ≤ 2048
     innodb_read_io_threads             = optional(number) # 1 ≤ value ≤ 64
     innodb_write_io_threads            = optional(number) # 1 ≤ value ≤ 64
     max_allowed_packet                 = optional(number) # 1024 ≤ value ≤ 1073741824
-    max_connections                    = optional(number) # 100 ≤ value ≤ 200000
+    max_connections                    = optional(number) # classic: 100 ≤ value ≤ 200000, gen2: no range documented (validated by the service)
     max_prepared_stmt_count            = optional(number) # 0 ≤ value ≤ 4194304
-    mysql_max_binlog_age_sec           = optional(number) # 300 ≤ value ≤ 1073741823 Default: 1800
+    mysql_max_binlog_age_sec           = optional(number) # classic: 300 ≤ value ≤ 1073741823 Default: 1800, gen2: no range documented (validated by the service)
     net_read_timeout                   = optional(number) # 1 ≤ value ≤ 7200
     net_write_timeout                  = optional(number) # 1 ≤ value ≤ 7200
-    sql_mode                           = optional(string) # The comma-separated list of SQL modes applied on this server globally.
+    sql_mode                           = optional(string) # The comma-separated list of SQL modes applied on this server globally
     wait_timeout                       = optional(number) # 1 ≤ value ≤ 31536000
+
+    # Classic (gen1) plans only
+    default_authentication_plugin  = optional(string) # sha256_password,caching_sha2_password,mysql_native_password
+    innodb_flush_log_at_trx_commit = optional(number) # 0 ≤ value ≤ 2
+    innodb_log_file_size           = optional(number) # 4194304 ≤ value ≤ 274877906900
+
+    # Gen2 plans only
+    time_zone                 = optional(string) # UTC offset (for example `+05:30`) or a named time zone (for example `US/Pacific`)
+    transaction_isolation     = optional(string) # READ-UNCOMMITTED,READ-COMMITTED,REPEATABLE-READ,SERIALIZABLE
+    innodb_redo_log_capacity  = optional(number) # 8388608 ≤ value ≤ 549755813888
+    innodb_doublewrite        = optional(string) # ON,OFF,DETECT_AND_RECOVER,DETECT_ONLY
+    innodb_thread_concurrency = optional(number) # 0 ≤ value ≤ 1000
   })
-  description = "Database configuration parameters, see https://cloud.ibm.com/docs/databases-for-mysql?topic=databases-for-mysql-changing-configuration&interface=api for more details."
+  description = "Database configuration parameters. Supported parameters differ between classic (gen1) and gen2 plans. For classic, see https://cloud.ibm.com/docs/databases-for-mysql?topic=databases-for-mysql-changing-configuration&interface=api. For gen2, see https://cloud.ibm.com/docs/databases-for-mysql-gen2?topic=databases-for-mysql-gen2-changing-configuration&interface=cli. Classic only: `default_authentication_plugin`, `innodb_flush_log_at_trx_commit`, `innodb_log_file_size`. Gen2 only: `time_zone`, `transaction_isolation`, `innodb_redo_log_capacity`, `innodb_doublewrite`, `innodb_thread_concurrency`."
   default     = null
 }
 

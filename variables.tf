@@ -230,30 +230,77 @@ variable "delete_timeout" {
 
 variable "configuration" {
   type = object({
-    default_authentication_plugin      = optional(string) # sha256_password,caching_sha2_password,mysql_native_password
+    # Supported by both classic (gen1) and gen2 plans
     innodb_buffer_pool_size_percentage = optional(number) # 10 ≤ value ≤ 100
-    innodb_flush_log_at_trx_commit     = optional(number) # 0 ≤ value ≤ 2
     innodb_log_buffer_size             = optional(number) # 1048576 ≤ value ≤ 4294967295
-    innodb_log_file_size               = optional(number) # 4194304 ≤ value ≤ 274877906900
     innodb_lru_scan_depth              = optional(number) # 128 ≤ value ≤ 2048
     innodb_read_io_threads             = optional(number) # 1 ≤ value ≤ 64
     innodb_write_io_threads            = optional(number) # 1 ≤ value ≤ 64
     max_allowed_packet                 = optional(number) # 1024 ≤ value ≤ 1073741824
-    max_connections                    = optional(number) # 100 ≤ value ≤ 200000
+    max_connections                    = optional(number) # classic: 100 ≤ value ≤ 200000, gen2: no range documented (validated by the service)
     max_prepared_stmt_count            = optional(number) # 0 ≤ value ≤ 4194304
-    mysql_max_binlog_age_sec           = optional(number) # 300 ≤ value ≤ 1073741823 Default: 1800
+    mysql_max_binlog_age_sec           = optional(number) # classic: 300 ≤ value ≤ 1073741823 Default: 1800, gen2: no range documented (validated by the service)
     net_read_timeout                   = optional(number) # 1 ≤ value ≤ 7200
     net_write_timeout                  = optional(number) # 1 ≤ value ≤ 7200
     sql_mode                           = optional(string) # The comma-separated list of SQL modes applied on this server globally
     wait_timeout                       = optional(number) # 1 ≤ value ≤ 31536000
+
+    # Classic (gen1) plans only
+    default_authentication_plugin  = optional(string) # sha256_password,caching_sha2_password,mysql_native_password
+    innodb_flush_log_at_trx_commit = optional(number) # 0 ≤ value ≤ 2
+    innodb_log_file_size           = optional(number) # 4194304 ≤ value ≤ 274877906900
+
+    # Gen2 plans only
+    time_zone                 = optional(string) # UTC offset (for example `+05:30`) or a named time zone (for example `US/Pacific`)
+    transaction_isolation     = optional(string) # READ-UNCOMMITTED,READ-COMMITTED,REPEATABLE-READ,SERIALIZABLE
+    innodb_redo_log_capacity  = optional(number) # 8388608 ≤ value ≤ 549755813888
+    innodb_doublewrite        = optional(string) # ON,OFF,DETECT_AND_RECOVER,DETECT_ONLY
+    innodb_thread_concurrency = optional(number) # 0 ≤ value ≤ 1000
   })
-  description = "Database configuration parameters, see https://cloud.ibm.com/docs/databases-for-mysql?topic=databases-for-mysql-changing-configuration&interface=api for more details."
+  description = "Database configuration parameters. Supported parameters differ between classic (gen1) and gen2 plans. For classic, see https://cloud.ibm.com/docs/databases-for-mysql?topic=databases-for-mysql-changing-configuration&interface=api. For gen2, see https://cloud.ibm.com/docs/databases-for-mysql-gen2?topic=databases-for-mysql-gen2-changing-configuration&interface=cli. Classic only: `default_authentication_plugin`, `innodb_flush_log_at_trx_commit`, `innodb_log_file_size`. Gen2 only: `time_zone`, `transaction_isolation`, `innodb_redo_log_capacity`, `innodb_doublewrite`, `innodb_thread_concurrency`."
   default     = null
 
+  ##############################################################
+  # Parameters restricted to a single generation
+  ##############################################################
+
   validation {
-    condition     = local.is_classic || (local.is_gen2 && var.configuration == null)
-    error_message = "`configuration` is only supported for classic instances, remove `configuration` or select a classic `plan`."
+    condition     = var.configuration == null ? true : (local.is_classic ? true : alltrue([for k in ["default_authentication_plugin", "innodb_flush_log_at_trx_commit", "innodb_log_file_size"] : var.configuration[k] == null]))
+    error_message = "The `configuration` parameters `default_authentication_plugin`, `innodb_flush_log_at_trx_commit` and `innodb_log_file_size` are only supported for classic instances."
   }
+
+  validation {
+    condition     = var.configuration == null ? true : (local.is_gen2 ? true : alltrue([for k in ["time_zone", "transaction_isolation", "innodb_redo_log_capacity", "innodb_doublewrite", "innodb_thread_concurrency"] : var.configuration[k] == null]))
+    error_message = "The `configuration` parameters `time_zone`, `transaction_isolation`, `innodb_redo_log_capacity`, `innodb_doublewrite` and `innodb_thread_concurrency` are only supported for gen2 instances."
+  }
+
+  ##############################################################
+  # Gen2 specific value validations
+  ##############################################################
+
+  validation {
+    condition     = var.configuration != null ? (var.configuration["transaction_isolation"] != null ? contains(["READ-UNCOMMITTED", "READ-COMMITTED", "REPEATABLE-READ", "SERIALIZABLE"], var.configuration["transaction_isolation"]) : true) : true
+    error_message = "Value for `configuration[\"transaction_isolation\"]` must be one of `READ-UNCOMMITTED`, `READ-COMMITTED`, `REPEATABLE-READ`, or `SERIALIZABLE`, if specified."
+  }
+
+  validation {
+    condition     = var.configuration != null ? (var.configuration["innodb_redo_log_capacity"] != null ? (var.configuration["innodb_redo_log_capacity"] >= 8388608 && var.configuration["innodb_redo_log_capacity"] <= 549755813888) : true) : true
+    error_message = "Value for `configuration[\"innodb_redo_log_capacity\"]` must be 8388608 ≤ value ≤ 549755813888, if specified."
+  }
+
+  validation {
+    condition     = var.configuration != null ? (var.configuration["innodb_doublewrite"] != null ? contains(["ON", "OFF", "DETECT_AND_RECOVER", "DETECT_ONLY"], var.configuration["innodb_doublewrite"]) : true) : true
+    error_message = "Value for `configuration[\"innodb_doublewrite\"]` must be one of `ON`, `OFF`, `DETECT_AND_RECOVER`, or `DETECT_ONLY`, if specified."
+  }
+
+  validation {
+    condition     = var.configuration != null ? (var.configuration["innodb_thread_concurrency"] != null ? (var.configuration["innodb_thread_concurrency"] >= 0 && var.configuration["innodb_thread_concurrency"] <= 1000) : true) : true
+    error_message = "Value for `configuration[\"innodb_thread_concurrency\"]` must be 0 ≤ value ≤ 1000, if specified."
+  }
+
+  ##############################################################
+  # Value validations (shared and classic specific parameters)
+  ##############################################################
 
   validation {
     condition     = var.configuration != null ? (var.configuration["default_authentication_plugin"] != null ? contains(["sha256_password", "caching_sha2_password", "mysql_native_password"], var.configuration["default_authentication_plugin"]) : true) : true
@@ -301,8 +348,8 @@ variable "configuration" {
   }
 
   validation {
-    condition     = var.configuration != null ? (var.configuration["max_connections"] != null ? (var.configuration["max_connections"] >= 100 && var.configuration["max_connections"] <= 200000) : true) : true
-    error_message = "Value for `configuration[\"max_connections\"]` must be 100 ≤ value ≤ 200000, if specified."
+    condition     = var.configuration != null ? (var.configuration["max_connections"] != null && local.is_classic ? (var.configuration["max_connections"] >= 100 && var.configuration["max_connections"] <= 200000) : true) : true
+    error_message = "Value for `configuration[\"max_connections\"]` must be 100 ≤ value ≤ 200000 for classic instances, if specified."
   }
 
   validation {
@@ -311,8 +358,8 @@ variable "configuration" {
   }
 
   validation {
-    condition     = var.configuration != null ? (var.configuration["mysql_max_binlog_age_sec"] != null ? (var.configuration["mysql_max_binlog_age_sec"] >= 300 && var.configuration["mysql_max_binlog_age_sec"] <= 1073741823) : true) : true
-    error_message = "Value for `configuration[\"mysql_max_binlog_age_sec\"]` must be 300 ≤ value ≤ 1073741823, if specified."
+    condition     = var.configuration != null ? (var.configuration["mysql_max_binlog_age_sec"] != null && local.is_classic ? (var.configuration["mysql_max_binlog_age_sec"] >= 300 && var.configuration["mysql_max_binlog_age_sec"] <= 1073741823) : true) : true
+    error_message = "Value for `configuration[\"mysql_max_binlog_age_sec\"]` must be 300 ≤ value ≤ 1073741823 for classic instances, if specified."
   }
 
   validation {
