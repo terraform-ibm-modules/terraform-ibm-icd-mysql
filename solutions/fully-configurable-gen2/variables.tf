@@ -125,7 +125,7 @@ variable "configuration" {
     wait_timeout                       = optional(number) # 1 ≤ value ≤ 31536000
     time_zone                          = optional(string) # UTC offset (for example `+05:30`) or a named time zone (for example `US/Pacific`)
     transaction_isolation              = optional(string) # READ-UNCOMMITTED,READ-COMMITTED,REPEATABLE-READ,SERIALIZABLE
-    innodb_redo_log_capacity           = optional(number) # 8388608 ≤ value ≤ 549755813888
+    innodb_redo_log_capacity           = optional(number) # 8388608 ≤ value ≤ 549755813888, in bytes and a multiple of 1024
     innodb_doublewrite                 = optional(string) # ON,OFF,DETECT_AND_RECOVER,DETECT_ONLY
     innodb_thread_concurrency          = optional(number) # 0 ≤ value ≤ 1000
   })

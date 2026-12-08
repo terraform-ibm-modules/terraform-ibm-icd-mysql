@@ -130,7 +130,7 @@ The Configuration variable tunes the MySQL Gen2 database to suit different use c
 - `wait_timeout`: The number of seconds the server waits for activity on a noninteractive connection before closing it. Allowed range: `1` to `31536000` (service default: `28800`).
 - `time_zone`: The global time zone of the server, either an offset from UTC in the format `[H]H:MM` with a `+` or `-` prefix (for example `+10:00`, `-6:00`, `+05:30`) or a named time zone (for example `US/Pacific`). (service default: `+00:00`).
 - `transaction_isolation`: The default transaction isolation level. Allowable values are `READ-UNCOMMITTED`, `READ-COMMITTED`, `REPEATABLE-READ` and `SERIALIZABLE` (service default: `REPEATABLE-READ`).
-- `innodb_redo_log_capacity`: The total disk space capacity, in bytes, allocated for the InnoDB redo log files. Allowed range: `8388608` to `549755813888` (service default: `2147483648`).
+- `innodb_redo_log_capacity`: The total disk space capacity, in bytes, allocated for the InnoDB redo log files. Allowed range: `8388608` to `549755813888` bytes, and the value must be a multiple of `1024` (service default: `2147483648`).
 - `innodb_doublewrite`: Controls whether the InnoDB doublewrite buffer is enabled. Allowable values are `ON`, `OFF`, `DETECT_AND_RECOVER` and `DETECT_ONLY` (service default: `ON`).
 - `innodb_thread_concurrency`: The maximum number of threads allowed to run concurrently inside the InnoDB storage engine. Allowed range: `0` to `1000` (service default: `0`).
 
