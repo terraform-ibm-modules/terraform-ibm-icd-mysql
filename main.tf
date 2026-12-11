@@ -20,6 +20,17 @@ locals {
   is_classic = !local.is_gen2
 }
 
+# The Gen2 broker expects `innodb_redo_log_capacity` as a size string such as '1G', '512M' or '1024K' rather than bytes.
+# The variable keeps the documented byte value, which is converted here to the largest exact unit (for example 2147483648 -> "2G").
+locals {
+  redo_log_bytes = try(var.configuration.innodb_redo_log_capacity, null)
+  redo_log_size = local.redo_log_bytes == null ? null : (
+    local.redo_log_bytes % 1073741824 == 0 ? format("%dG", local.redo_log_bytes / 1073741824) : (
+      local.redo_log_bytes % 1048576 == 0 ? format("%dM", local.redo_log_bytes / 1048576) : format("%dK", local.redo_log_bytes / 1024)
+    )
+  )
+}
+
 ########################################################################################################################
 # Parse info from KMS key CRNs
 ########################################################################################################################
@@ -264,7 +275,12 @@ resource "ibm_database" "mysql_db" {
   remote_leader_id            = var.remote_leader_crn
 
   # remove elements with null values: see https://github.com/terraform-ibm-modules/terraform-ibm-icd-postgresql/issues/273
-  configuration                        = var.configuration != null ? jsonencode({ for k, v in var.configuration : k => v if v != null }) : null
+  # The Gen2 broker rejects numeric values ("is not correctly typed"), so for Gen2 every value is sent as a string.
+  configuration = var.configuration == null ? null : (
+    local.is_gen2
+    ? jsonencode({ for k, v in var.configuration : k => (k == "innodb_redo_log_capacity" ? local.redo_log_size : tostring(v)) if v != null })
+    : jsonencode({ for k, v in var.configuration : k => v if v != null })
+  )
   point_in_time_recovery_deployment_id = var.pitr_id
   point_in_time_recovery_time          = var.pitr_time
 
