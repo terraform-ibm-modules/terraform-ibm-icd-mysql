@@ -430,12 +430,16 @@ func TestRunUpgradeCompleteExample(t *testing.T) {
 
 	randomPass := "A1" + base64.URLEncoding.EncodeToString(randomBytes)[:13]
 
+	// The complete example uses a separate KMS key for backups (BYOK), which is only supported in a limited set of regions.
+	// Pick from validICDRegions instead of the shared region picker, as the picker can be primed by other parallel tests with a region list that includes unsupported regions.
+	region := validICDRegions[common.CryptoIntn(len(validICDRegions))]
+
 	options := testhelper.TestOptionsDefaultWithVars(&testhelper.TestOptions{
-		Testing:            t,
-		TerraformDir:       "examples/complete",
-		Prefix:             "mysql-upg",
-		BestRegionYAMLPath: regionSelectionPath,
-		ResourceGroup:      resourceGroup,
+		Testing:       t,
+		TerraformDir:  "examples/complete",
+		Prefix:        "mysql-upg",
+		Region:        region,
+		ResourceGroup: resourceGroup,
 		TerraformVars: map[string]interface{}{
 			"users": []map[string]interface{}{
 				{
@@ -451,7 +455,6 @@ func TestRunUpgradeCompleteExample(t *testing.T) {
 		CloudInfoService: sharedInfoSvc,
 	})
 
-	region := options.Region
 	latestVersion, _ := GetRegionVersions(region)
 	options.TerraformVars["mysql_version"] = latestVersion
 
