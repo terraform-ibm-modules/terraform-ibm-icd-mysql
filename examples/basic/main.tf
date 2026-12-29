@@ -101,7 +101,7 @@ resource "time_sleep" "wait_time" {
 ##############################################################################
 
 module "read_only_replica_mysql_db" {
-  count  = local.is_gen2 ? 0 : var.read_only_replicas_count
+  count  = var.read_only_replicas_count
   source = "../.."
   # remove the above line and uncomment the below 2 lines to consume the module from the registry
   # source            = "terraform-ibm-modules/icd-mysql/ibm"
@@ -109,12 +109,15 @@ module "read_only_replica_mysql_db" {
   resource_group_id   = module.resource_group.resource_group_id
   name                = "${var.prefix}-read-only-replica-${count.index}"
   region              = var.region
+  plan                = var.plan
   resource_tags       = var.resource_tags
   access_tags         = var.access_tags
   mysql_version       = var.mysql_version
+  service_endpoints   = local.is_gen2 ? var.service_endpoints : "private"
+  member_host_flavor  = local.is_gen2 ? local.gen2_host_flavor : null
   deletion_protection = false
   remote_leader_crn   = module.database.crn
-  memory_mb           = 12288 # Must be an increment of 384 megabytes. The minimum size of a read-only replica is 12 GB RAM
-  disk_mb             = 10240 # Must be an increment of 512 megabytes. The minimum size of a read-only replica is 10 GB of disk
+  memory_mb           = local.is_gen2 ? null : 12288 # Classic: must be an increment of 384 megabytes, the minimum size of a read-only replica is 12 GB RAM. Gen2: memory is determined by the host flavor
+  disk_mb             = 10240                        # Must be an increment of 512 megabytes. The minimum size of a read-only replica is 10 GB of disk
   depends_on          = [time_sleep.wait_time]
 }
