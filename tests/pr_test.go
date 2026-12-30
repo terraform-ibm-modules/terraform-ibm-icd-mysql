@@ -129,8 +129,11 @@ func GetVersionsGen2(region string, plan string) (string, string) {
 
 func TestRunBasicGen2Example(t *testing.T) {
 	t.Parallel()
+	// The Gen2 read-only replica is created from the permanent Gen1 (classic) MySQL instance, as the service only
+	// supports a Gen1 instance as the leader of a read-only replica.
+	region := fmt.Sprint(permanentResources["mysqlPITRRegion"])
 
-	latestVersion, _ := GetVersionsGen2("eu-de", "standard-gen2")
+	latestVersion, _ := GetVersionsGen2(region, "standard-gen2")
 	fmt.Println("Latest version is ", latestVersion)
 
 	// ResourceGroup is intentionally not set so a unique group is created per run for this test.
@@ -141,10 +144,11 @@ func TestRunBasicGen2Example(t *testing.T) {
 		Prefix:             "mysql-gen2",
 		BestRegionYAMLPath: regionSelectionPath,
 		TerraformVars: map[string]interface{}{
-			"region":            "eu-de",
+			"region":            region,
 			"plan":              "standard-gen2",
 			"mysql_version":     latestVersion,
 			"service_endpoints": "private",
+			"gen1_leader_crn":   permanentResources["mysqlPITRCrn"],
 		},
 		CloudInfoService: sharedInfoSvc,
 	})
