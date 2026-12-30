@@ -312,7 +312,7 @@ resource "ibm_database" "mysql_db" {
         allocation_mb = var.disk_mb
       }
       dynamic "members" {
-        for_each = var.remote_leader_crn == null ? [1] : []
+        for_each = var.remote_leader_crn == null || local.is_gen2 ? [1] : []
         content {
           allocation_count = local.is_gen2 ? 2 : 3
         }
@@ -338,7 +338,7 @@ resource "ibm_database" "mysql_db" {
         allocation_count = var.cpu_count
       }
       dynamic "members" {
-        for_each = var.remote_leader_crn == null ? [1] : []
+        for_each = var.remote_leader_crn == null || local.is_gen2 ? [1] : []
         content {
           allocation_count = local.is_gen2 ? 2 : 3
         }
@@ -361,7 +361,7 @@ resource "ibm_database" "mysql_db" {
         allocation_count = var.cpu_count
       }
       dynamic "members" {
-        for_each = var.remote_leader_crn == null ? [1] : []
+        for_each = var.remote_leader_crn == null || local.is_gen2 ? [1] : []
         content {
           allocation_count = local.is_gen2 ? 2 : 3
         }

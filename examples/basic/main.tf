@@ -99,22 +99,25 @@ resource "time_sleep" "wait_time" {
 ##############################################################################
 # ICD mysql read-only-replica
 ##############################################################################
-
 module "read_only_replica_mysql_db" {
-  count  = local.is_gen2 ? 0 : var.read_only_replicas_count
+  count  = local.is_gen2 && var.gen1_leader_crn == null ? 0 : var.read_only_replicas_count
   source = "../.."
   # remove the above line and uncomment the below 2 lines to consume the module from the registry
   # source            = "terraform-ibm-modules/icd-mysql/ibm"
   # version           = "X.Y.Z" # Replace "X.Y.Z" with a release version to lock into a specific release
-  resource_group_id   = module.resource_group.resource_group_id
-  name                = "${var.prefix}-read-only-replica-${count.index}"
-  region              = var.region
-  resource_tags       = var.resource_tags
-  access_tags         = var.access_tags
-  mysql_version       = var.mysql_version
-  deletion_protection = false
-  remote_leader_crn   = module.database.crn
-  memory_mb           = 12288 # Must be an increment of 384 megabytes. The minimum size of a read-only replica is 12 GB RAM
-  disk_mb             = 10240 # Must be an increment of 512 megabytes. The minimum size of a read-only replica is 10 GB of disk
-  depends_on          = [time_sleep.wait_time]
+  resource_group_id                     = module.resource_group.resource_group_id
+  name                                  = "${var.prefix}-read-only-replica-${count.index}"
+  region                                = var.region
+  plan                                  = var.plan
+  resource_tags                         = var.resource_tags
+  access_tags                           = var.access_tags
+  mysql_version                         = var.mysql_version
+  service_endpoints                     = local.is_gen2 ? var.service_endpoints : "private"
+  member_host_flavor                    = local.is_gen2 ? local.gen2_host_flavor : null
+  deletion_protection                   = false
+  remote_leader_crn                     = local.is_gen2 ? var.gen1_leader_crn : module.database.crn
+  memory_mb                             = local.is_gen2 ? 4096 : 12288 # Classic: multiple of 384 MB, minimum 12 GB for a replica. Gen2: set by host flavor, keep the default
+  disk_mb                               = 10240                        # Must be an increment of 512 megabytes. The minimum size of a read-only replica is 10 GB of disk
+  skip_independent_backup_auth_policies = local.is_gen2
+  depends_on                            = [time_sleep.wait_time]
 }
