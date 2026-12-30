@@ -119,5 +119,7 @@ module "read_only_replica_mysql_db" {
   remote_leader_crn   = module.database.crn
   memory_mb           = local.is_gen2 ? 4096 : 12288 # Classic: must be an increment of 384 megabytes, the minimum size of a read-only replica is 12 GB RAM. Gen2: memory is determined by the host flavor, so keep the module default
   disk_mb             = 10240                        # Must be an increment of 512 megabytes. The minimum size of a read-only replica is 10 GB of disk
-  depends_on          = [time_sleep.wait_time]
+  # The leader module already creates the Gen2 independent backup auth policies in this resource group, creating them again fails with a 409 (identical policy already exists)
+  skip_independent_backup_auth_policies = true
+  depends_on                            = [time_sleep.wait_time]
 }
